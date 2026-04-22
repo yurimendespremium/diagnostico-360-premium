@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diagnóstico 360º — Acompanhamento do Diretor</title>
+<style>
+  /* ========= Base ========= */
+  :root{
+    --primary:#1F3864; --accent:#2E75B6; --muted:#6B7280;
+    --bg:#F7F8FC; --card:#FFFFFF; --line:#E5E7EB; --subtle:#EEF2F9;
+    --ok:#2E7D32; --ok-bg:#E6F4EA;
+    --at:#B45309; --at-bg:#FFF4D6;
+    --cr:#B00020; --cr-bg:#FDE3E3;
+    --fill:#FFFBEB;
+    --good:#16A34A; --bad:#DC2626; --warn:#F59E0B;
+    --shadow:0 1px 2px rgba(15,23,42,.06), 0 2px 8px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:#111827;font:14px/1.5 "Inter","Segoe UI",Arial,sans-serif}
+  a{color:var(--accent);text-decoration:none}
+
+  /* ========= Layout ========= */
+  .topbar{position:sticky;top:0;z-index:50;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;box-shadow:var(--shadow)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.2px}
+  .brand .logo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#2E75B6,#1F3864);display:flex;align-items:center;justify-content:center;font-weight:800}
+  .brand small{display:block;color:#CBD5E1;font-weight:400;font-size:12px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{border:0;cursor:pointer;border-radius:8px;padding:8px 12px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+  .btn-primary{background:#fff;color:var(--primary)}
+  .btn-primary:hover{background:#E2E8F0}
+  .btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+  .btn-ghost:hover{background:rgba(255,255,255,.08)}
+  .btn-danger{background:#fff;color:var(--bad)}
+  .btn-ok{background:var(--good);color:#fff}
+
+  .tabs{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;padding:0 20px;position:sticky;top:58px;z-index:40}
+  .tab{padding:12px 16px;border:0;background:transparent;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+  .tab.active{color:var(--primary);border-color:var(--accent)}
+
+  .wrap{max-width:1200px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;color:var(--primary);font-size:20px;border-bottom:3px solid var(--primary);padding-bottom:8px}
+  .card h3{margin:16px 0 8px;color:var(--accent);font-size:15px}
+  .muted{color:var(--muted);font-size:13px}
+  .grid{display:grid;gap:12px}
+  .grid-2{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:repeat(3,1fr)}
+  .grid-4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:760px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+  label{font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px}
+  input[type=text],input[type=date],input[type=month],input[type=number],textarea,select{
+    width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--fill);font:inherit;outline:none
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(46,117,182,.15)}
+  textarea{min-height:60px;resize:vertical}
+
+  /* ========= Checklist ========= */
+  .checklist{display:flex;flex-direction:column;gap:6px}
+  .cl-row{display:grid;grid-template-columns:30px 1fr auto 2fr;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .cl-row:nth-child(even){background:#FAFBFE}
+  .cl-row .num{color:var(--muted);font-weight:700;text-align:center}
+  .cl-row .item{font-size:13.5px}
+  .cl-row textarea{min-height:36px;font-size:12.5px}
+
+  .pills{display:flex;gap:4px}
+  .pill{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);min-width:38px;text-align:center;transition:.12s}
+  .pill:hover{transform:translateY(-1px)}
+  .pill.ok.active{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+  .pill.at.active{background:var(--at-bg);border-color:var(--at);color:var(--at)}
+  .pill.cr.active{background:var(--cr-bg);border-color:var(--cr);color:var(--cr)}
+  .pill.ok:hover{color:var(--ok)}
+  .pill.at:hover{color:var(--at)}
+  .pill.cr:hover{color:var(--cr)}
+
+  /* ========= Tables (indicators / plan) ========= */
+  table.grid-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  table.grid-table th{background:var(--primary);color:#fff;font-size:12px;text-align:left;padding:8px 10px;font-weight:700;letter-spacing:.2px}
+  table.grid-table td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+  table.grid-table tr:nth-child(even) td{background:#FAFBFE}
+  table.grid-table input,table.grid-table textarea{background:var(--fill)}
+  table.grid-table .tcenter{text-align:center}
+  .gap-good{color:var(--good);font-weight:700}
+  .gap-bad{color:var(--bad);font-weight:700}
+  .gap-neutral{color:var(--muted)}
+
+  .add-row{margin-top:8px}
+  .btn-sm{padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  .btn-sm:hover{background:#EEF2F9}
+  .btn-del{color:var(--bad);border-color:#FEE2E2}
+
+  /* ========= Resumo ========= */
+  .banner{padding:10px 12px;border-radius:8px;font-weight:600;display:flex;gap:10px;align-items:center}
+  .banner.positivo{background:var(--ok-bg);color:var(--ok)}
+  .banner.critico{background:var(--cr-bg);color:var(--cr)}
+  .banner.top{background:#EEF2F9;color:var(--primary)}
+  .sumgrid input{margin-bottom:4px}
+
+  /* ========= Header de eixo ========= */
+  .eixo-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .eixo-head .chip{background:var(--subtle);color:var(--primary);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+  .eixo-head .score{margin-left:auto;font-size:13px;color:var(--muted)}
+  .score b{color:#111827}
+
+  /* ========= Histórico / Comparativo ========= */
+  .hist-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+  .hist-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;cursor:pointer;transition:.15s}
+  .hist-card:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .hist-card h4{margin:0 0 4px;color:var(--primary)}
+  .hist-card .meta{color:var(--muted);font-size:12px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin-right:4px}
+  .tag.ok{background:var(--ok-bg);color:var(--ok)}
+  .tag.at{background:var(--at-bg);color:var(--at)}
+  .tag.cr{background:var(--cr-bg);color:var(--cr)}
+  .tag.nf{background:#E5E7EB;color:#4B5563}
+
+  /* Progress bars */
+  .pbar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#E5E7EB;margin:4px 0}
+  .pbar>div{height:100%}
+  .pbar .ok-s{background:var(--ok)}
+  .pbar .at-s{background:var(--warn)}
+  .pbar .cr-s{background:var(--bad)}
+  .pbar .nf-s{background:#CBD5E1}
+
+  /* Comparativo tabela */
+  .cmp-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin-top:8px}
+  .cmp-table th,.cmp-table td{padding:8px 10px;font-size:13px;border-top:1px solid var(--line);text-align:center}
+  .cmp-table th{background:var(--primary);color:#fff;text-align:left;border:0}
+  .cmp-table td:first-child,.cmp-table th:first-child{text-align:left}
+  .cmp-cell{display:inline-flex;gap:4px;align-items:center;justify-content:center;width:100%}
+  .arrow-up{color:var(--good)} .arrow-down{color:var(--bad)} .arrow-flat{color:var(--muted)}
+
+  /* Relatório / Impressão */
+  .report-container{background:#fff;border-radius:12px;padding:20px;border:1px solid var(--line)}
+  @media print{
+    body{background:#fff}
+    .topbar,.tabs,.no-print,.hint{display:none !important}
+    .wrap{max-width:none;padding:0}
+    .card{box-shadow:none;border:0;border-radius:0;page-break-inside:avoid}
+    .report-container{border:0;padding:0}
+  }
+
+  /* Hint / feedback */
+  .hint{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);font-size:13px;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none;z-index:100}
+  .hint.show{opacity:1;transform:translateY(0)}
+
+  .kbd{background:#F3F4F6;padding:1px 6px;border-radius:4px;border:1px solid var(--line);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+
+  .pane{display:none}
+  .pane.active{display:block;animation:fade .15s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* Small helpers */
+  .right{text-align:right}
+  .center{text-align:center}
+  .nowrap{white-space:nowrap}
+  .mt-8{margin-top:8px} .mt-16{margin-top:16px} .mt-24{margin-top:24px}
+  hr.soft{border:0;border-top:1px dashed var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="brand">
+    <div class="logo">360</div>
+    <div>Diagnóstico 360º — Unidade Escolar
+      <small>Acompanhamento do Diretor • Grupo Educacional Premium</small>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="btn btn-ghost" id="btnNova" title="Começar uma nova avaliação">+ Nova avaliação</button>
+    <button class="btn btn-ghost" id="btnImportar">Importar JSON</button>
+    <input type="file" id="fileImportar" accept="application/json" style="display:none">
+    <button class="btn btn-primary" id="btnSalvar">Salvar</button>
+    <button class="btn btn-ok" id="btnEnviarPlanilha" title="Envia esta avaliação para a planilha do Grupo">Enviar para planilha</button>
+    <button class="btn btn-ghost" id="btnExportar">Exportar JSON</button>
+    <button class="btn btn-primary" id="btnImprimir">Gerar Relatório / PDF</button>
+  </div>
+</header>
+
+<nav class="tabs no-print">
+  <button class="tab active" data-pane="avaliacao">Avaliação atual</button>
+  <button class="tab" data-pane="historico">Histórico da unidade</button>
+  <button class="tab" data-pane="comparar">Comparar unidades</button>
+  <button class="tab" data-pane="relatorio">Relatório</button>
+</nav>
+
+<main class="wrap">
+
+  <!-- ===================== AVALIAÇÃO ===================== -->
+  <section id="pane-avaliacao" class="pane active">
+
+    <!-- Identificação -->
+    <div class="card">
+      <h2>1. Identificação</h2>
+      <div class="grid grid-4" style="margin-bottom:10px">
+        <div style="grid-column:1/-1">
+          <label>Selecionar unidade cadastrada</label>
+          <select id="selUnidadeCadastrada">
+            <option value="">— escolher para pré-preencher —</option>
+          </select>
+          <small class="muted">Seleciona a unidade e preenche automaticamente Unidade, CNPJ e Diretor(a).</small>
+        </div>
+      </div>
+      <div class="grid grid-4">
+        <div><label>Unidade / Escola*</label><input type="text" data-k="id.unidade" placeholder="Ex.: Colégio Premium"></div>
+        <div><label>Código / CNPJ</label><input type="text" data-k="id.codigo"></div>
+        <div><label>Período avaliado*</label><input type="month" data-k="id.periodo"></div>
+        <div><label>Data da reunião</label><input type="date" data-k="id.dataReuniao"></div>
+        <div><label>Diretor(a)</label><input type="text" data-k="id.diretor"></div>
+        <div><label>Coord. Pedagógico(a)</label><input type="text" data-k="id.coord"></div>
+        <div><label>Tipo de reunião</label>
+          <select data-k="id.tipo">
+            <option value="">—</option>
+            <option>Mensal</option><option>Trimestral</option><option>Extraordinária</option><option>Visita técnica</option>
+          </select>
+        </div>
+        <div><label>Próxima reunião</label><input type="date" data-k="id.proxima"></div>
+        <div style="grid-column:1/-1"><label>Participantes</label><input type="text" data-k="id.participantes" placeholder="Nomes, separar por vírgula"></div>
+      </div>
+      <p class="muted">* campos obrigatórios para salvar.</p>
+    </div>
+
+    <!-- Eixos -->
+    <div id="eixos-container"></div>
+
+    <!-- Resumo / Consolidação -->
+    <div class="card">
+      <h2>6. Resumo Executivo e Compromissos</h2>
+
+      <h3>Principais destaques positivos</h3>
+      <div class="sumgrid">
+        <input type="text" data-k="sum.pos.0" placeholder="1. Destaque positivo">
+        <input type="text" data-k="sum.pos.1" placeholder="2. Destaque positivo">
+        <input type="text" data-k="sum.pos.2" placeholder="3. Destaque positivo">
+      </div>
+
+      <h3>Principais pontos críticos</h3>
+      <div class="sumgrid">
+        <input type="text" data-k="sum.neg.0" placeholder="1. Ponto crítico">
+        <input type="text" data-k="sum.neg.1" placeholder="2. Ponto crítico">
+        <input type="text" data-k="sum.neg.2" placeholder="3. Ponto crítico">
+      </div>
+
+      <h3>Top 5 ações prioritárias (consolidado)</h3>
+      <table class="grid-table" id="tblCompromissos">
+        <thead><tr>
+          <th style="width:36px">#</th><th>Ação prioritária</th><th style="width:130px">Eixo</th>
+          <th style="width:140px">Responsável</th><th style="width:120px">Prazo</th><th style="width:130px">Status</th><th style="width:36px"></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn-sm add-row" id="addCompromisso">+ adicionar linha</button>
+
+      <hr class="soft">
+      <h3>Próxima reunião</h3>
+      <div class="grid grid-2">
+        <div><label>Pauta proposta</label><textarea data-k="prox.pauta"></textarea></div>
+        <div><label>Documentos / dados a trazer</label><textarea data-k="prox.docs"></textarea></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===================== HISTÓRICO ===================== -->
+  <section id="pane-historico" class="pane">
+    <div class="card">
+      <h2>Histórico da unidade</h2>
+      <div class="grid grid-3">
+        <div><label>Filtrar por unidade</label><select id="filtroUnidadeHist"><option value="">Todas</option></select></div>
+        <div><label>De (período)</label><input type="month" id="filtroPerIni"></div>
+        <div><label>Até (período)</label><input type="month" id="filtroPerFim"></div>
+      </div>
+      <div class="mt-16" id="histEvolucao"></div>
+      <h3 class="mt-24">Avaliações salvas</h3>
+      <div class="hist-grid" id="histLista"></div>
+    </div>
+  </section>
+
+  <!-- ===================== COMPARAR UNIDADES ===================== -->
+  <section id="pane-comparar" class="pane">
+    <div class="card">
+      <h2>Comparar unidades</h2>
+      <div class="grid grid-2">
+        <div><label>Período (mês) para comparação</label><input type="month" id="cmpPeriodo"></div>
+        <div><label>Eixo foco</label>
+          <select id="cmpEixo">
+            <option value="all">Todos os eixos</option>
+            <option value="pedagogico">Pedagógico e Acadêmico</option>
+            <option value="pessoas">Gestão de Pessoas e Clima</option>
+            <option value="comercial">Comercial e Matrículas</option>
+            <option value="financeiro">Financeiro e Operacional</option>
+          </select>
+        </div>
+      </div>
+      <div id="cmpSaida" class="mt-16"></div>
+    </div>
+  </section>
+
+  <!-- ===================== RELATÓRIO ===================== -->
+  <section id="pane-relatorio" class="pane">
+    <div class="card no-print">
+      <h2>Relatório consolidado</h2>
+      <p class="muted">Pré-visualização do relatório da avaliação atual. Use <b>Gerar Relatório / PDF</b> no topo para imprimir ou salvar em PDF (no diálogo, escolher "Salvar como PDF").</p>
+    </div>
+    <div class="report-container" id="relatorio"></div>
+  </section>
+
+</main>
+
+<div id="hint" class="hint"></div>
+
+<script>
+/* ============================================================
+   DADOS-BASE: checklist e indicadores de cada eixo
+   ============================================================ */
+const EIXOS = [
+  { id:"pedagogico",
+    titulo:"1. Eixo Pedagógico e Acadêmico",
+    objetivo:"Garantir entrega do projeto pedagógico, qualidade de ensino, rendimento dos alunos e execução disciplinada do plano de aula.",
+    checklist:[
+      "Calendário escolar e horários cumpridos",
+      "Planejamentos semanais/bimestrais entregues pelos professores",
+      "Execução do plano pedagógico (aulas dadas x previstas)",
+      "Frequência dos alunos dentro da meta",
+      "Rendimento acadêmico por segmento (médias)",
+      "Avaliações internas aplicadas conforme cronograma",
+      "Recuperação paralela / contínua em funcionamento",
+      "Acompanhamento individual dos alunos de baixo desempenho",
+      "Projeto pedagógico diferenciado (bilíngue, integral, etc.) ativo",
+      "Coordenação pedagógica atuando em sala e nos HTPCs",
+      "Formação continuada dos professores acontecendo",
+      "Material didático sendo utilizado corretamente",
+      "Uso de plataformas digitais pelos alunos",
+      "Conselho de classe / reuniões pedagógicas no prazo",
+      "Registros no sistema acadêmico em dia (notas, frequência, ocorrências)"
+    ],
+    indicadores:[
+      {nome:"Média geral da unidade", unidade:""},
+      {nome:"Taxa de aprovação", unidade:"%"},
+      {nome:"Frequência dos alunos", unidade:"%"},
+      {nome:"Uso de plataformas digitais", unidade:"%"},
+      {nome:"Entrega de planejamentos no prazo", unidade:"%"},
+      {nome:"Alunos em recuperação / total", unidade:"%"}
+    ]
+  },
+  { id:"pessoas",
+    titulo:"2. Eixo Gestão de Pessoas e Clima",
+    objetivo:"Equipe completa, engajada, desenvolvida e alinhada à cultura da rede — com clima saudável e liderança presente.",
+    checklist:[
+      "Quadro de pessoal completo (sem vagas críticas em aberto)",
+      "Absenteísmo da equipe sob controle",
+      "Turnover nos últimos 90 dias dentro do aceitável",
+      "Reuniões pedagógicas realizadas conforme cronograma",
+      "Reuniões administrativas realizadas conforme cronograma",
+      "Avaliações de desempenho em dia",
+      "Feedbacks individuais registrados no mês",
+      "Plano de desenvolvimento de coordenação em execução",
+      "Comunicação interna clara e tempestiva",
+      "Clima organizacional positivo (percepção/pesquisa)",
+      "Conflitos internos identificados e tratados",
+      "Ações de reconhecimento e engajamento realizadas",
+      "Treinamentos obrigatórios (saúde, segurança, LGPD) em dia",
+      "Jornada, banco de horas e escalas corretas",
+      "Documentação de RH em dia (contratos, ASO, atestados)"
+    ],
+    indicadores:[
+      {nome:"Cobertura do quadro", unidade:"%"},
+      {nome:"Absenteísmo", unidade:"%"},
+      {nome:"Turnover trimestral", unidade:"%"},
+      {nome:"eNPS / pesquisa de clima", unidade:""},
+      {nome:"Horas de formação por colaborador", unidade:"h"},
+      {nome:"Nº de feedbacks formais no mês", unidade:""}
+    ]
+  },
+  { id:"comercial",
+    titulo:"3. Eixo Comercial e Matrículas",
+    objetivo:"Sustentar o crescimento e a retenção da base — captar, rematricular, reduzir evasão e fortalecer o vínculo com as famílias.",
+    checklist:[
+      "Meta de captação (novas matrículas) do mês atingida",
+      "Rematrícula % concluída no prazo",
+      "Evasão do mês identificada e tratada",
+      "Funil comercial atualizado (leads, visitas, matrículas)",
+      "Leads contatados em até 24 horas",
+      "CRM atualizado com follow-ups",
+      "Visitas guiadas padronizadas e com script",
+      "Campanhas locais / bairro executadas no mês",
+      "Parcerias ativas (empresas, convênios, comunidade)",
+      "Pesquisa de satisfação das famílias aplicada",
+      "Redes sociais e Google Meu Negócio atualizados",
+      "Inadimplência com régua de cobrança ativa",
+      "Renovações de bolsas e descontos revisadas",
+      "Relatório comercial enviado à rede no prazo",
+      "Ações de retenção para famílias em risco de saída"
+    ],
+    indicadores:[
+      {nome:"Novas matrículas no mês", unidade:""},
+      {nome:"Taxa de rematrícula", unidade:"%"},
+      {nome:"Evasão no mês", unidade:"%"},
+      {nome:"Inadimplência", unidade:"%"},
+      {nome:"NPS das famílias", unidade:""},
+      {nome:"Conversão visita → matrícula", unidade:"%"},
+      {nome:"CAC — custo por matrícula", unidade:"R$"}
+    ]
+  },
+  { id:"financeiro",
+    titulo:"4. Eixo Financeiro e Operacional",
+    objetivo:"Garantir resultado financeiro, conformidade legal, segurança e infraestrutura adequada à operação da unidade.",
+    checklist:[
+      "Receita realizada vs meta do mês",
+      "Despesas dentro do orçamento aprovado",
+      "Margem / resultado do mês dentro do esperado",
+      "Fechamento contábil/financeiro em dia",
+      "Inadimplência em negociação ativa",
+      "Infraestrutura em bom estado (salas, pátios, banheiros)",
+      "Plano de manutenção preventiva em execução",
+      "Limpeza e higiene dentro do padrão",
+      "Segurança física (câmeras, portaria, controle de acesso)",
+      "Plano de evacuação e brigada atualizados",
+      "Estoque de materiais e suprimentos suficiente",
+      "Conformidade legal (alvarás, bombeiros, vigilância sanitária)",
+      "Sistemas e TI estáveis",
+      "Transporte escolar em conformidade (se aplicável)",
+      "Contratos com fornecedores vigentes e revisados"
+    ],
+    indicadores:[
+      {nome:"Receita realizada vs meta", unidade:"%"},
+      {nome:"Despesas vs orçamento", unidade:"%"},
+      {nome:"Margem operacional", unidade:"%"},
+      {nome:"Inadimplência financeira", unidade:"%"},
+      {nome:"Ordens de serviço abertas", unidade:""},
+      {nome:"Dias sem ocorrência de segurança", unidade:""}
+    ]
+  }
+];
+
+const EIXO_LABEL = { pedagogico:"Pedagógico", pessoas:"Pessoas e Clima", comercial:"Comercial", financeiro:"Financeiro / Op." };
+const STORE_KEY = "diag360_avaliacoes_v1";
+const CURRENT_KEY = "diag360_atual_v1";
+
+/* ============================================================
+   INTEGRAÇÃO COM GOOGLE SHEETS
+   Cole aqui a URL do Web App publicada pelo Apps Script
+   (ex.: https://script.google.com/macros/s/XXXXX/exec)
+   ============================================================ */
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbwHvSv4Jbc0zlgwAmtBRcngwpIOcQN58NMyvnEZCDC-dv7OhJXxdrQM9m7gkGLKgzaf/exec";
+
+/* Unidades pré-cadastradas do Grupo Educacional Premium */
+const UNIDADES = [
+  { nome:"Colégio Universo Vila", cnpj:"32.694.806/0001-13", diretor:"Kaio Pantoja" },
+  { nome:"Colégio Universo Sede", cnpj:"63.731.036/0001-65", diretor:"Kaio Pantoja" },
+  { nome:"Colégio Premium",       cnpj:"39.448.622/0001-12", diretor:"Luciana Correa" },
+  { nome:"Colégio Finama",        cnpj:"48.754.340/0001-34", diretor:"Marcia Carolina" },
+];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const state = {
+  id:{unidade:"",codigo:"",periodo:"",dataReuniao:"",diretor:"",coord:"",tipo:"",proxima:"",participantes:""},
+  eixos:{}, // eixo.id -> { checklist:[{status:"",obs:""}], indicadores:[{meta,realizado,obs}], causas:["","","",""], plano:[...] }
+  sum:{pos:["","",""], neg:["","",""]},
+  compromissos:[], // [{acao,eixo,quem,prazo,status}]
+  prox:{pauta:"",docs:""}
+};
+
+function newPlanRow(){ return {oque:"",porque:"",como:"",quem:"",prazo:"",status:""}; }
+function initEixosVazio(){
+  EIXOS.forEach(e=>{
+    state.eixos[e.id] = {
+      checklist: e.checklist.map(()=>({status:"",obs:""})),
+      indicadores: e.indicadores.map(()=>({meta:"",realizado:"",obs:""})),
+      causas:["","","",""],
+      plano:[newPlanRow(),newPlanRow()]
+    };
+  });
+}
+initEixosVazio();
+
+/* ============================================================
+   UTIL
+   ============================================================ */
+function qs(s,el=document){return el.querySelector(s)}
+function qsa(s,el=document){return [...el.querySelectorAll(s)]}
+function hint(msg,type="ok"){
+  const h=qs("#hint"); h.textContent=msg; h.style.background = type==="bad" ? "#991B1B" : "#111827";
+  h.classList.add("show"); clearTimeout(hint._t); hint._t=setTimeout(()=>h.classList.remove("show"),2200);
+}
+function setDeep(obj,path,val){
+  const parts = path.split(".");
+  let cur = obj;
+  for(let i=0;i<parts.length-1;i++){
+    const k = parts[i]; if(!(k in cur)) cur[k]={}; cur=cur[k];
+  }
+  cur[parts[parts.length-1]]=val;
+}
+function getDeep(obj,path){
+  return path.split(".").reduce((a,k)=>a?.[k],obj);
+}
+function uid(){ return "av_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtPeriodo(p){ if(!p) return ""; const [y,m]=p.split("-"); const names=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]; return (names[(+m)-1]||"")+"/"+y; }
+
+/* ============================================================
+   RENDER — EIXOS
+   ============================================================ */
+function renderEixos(){
+  const root = qs("#eixos-container"); root.innerHTML="";
+  EIXOS.forEach((e,ei)=>{
+    const E = state.eixos[e.id];
+    const scoreDiv = `<div class="score" id="score-${e.id}"></div>`;
+    const el = document.createElement("div"); el.className="card"; el.id="eixo-"+e.id;
+    el.innerHTML = `
+      <div class="eixo-head">
+        <div><h2 style="border:0;padding:0;margin:0">${e.titulo}</h2><div class="muted">${e.objetivo}</div></div>
+        ${scoreDiv}
+      </div>
+      <h3>A. Checklist de diagnóstico <span class="muted">(1 clique em OK / Atenção / Crítico)</span></h3>
+      <div class="checklist" id="cl-${e.id}"></div>
+
+      <h3>B. Indicadores-chave — Meta × Realizado</h3>
+      <table class="grid-table">
+        <thead><tr>
+          <th style="width:30%">Indicador</th><th style="width:14%">Meta</th><th style="width:14%">Realizado</th>
+          <th style="width:14%">Gap</th><th>Observação / Fonte</th>
+        </tr></thead>
+        <tbody id="ind-${e.id}"></tbody>
+      </table>
+
+      <h3>C. Causas-raiz (3 Por Quês)</h3>
+      <div class="grid grid-2">
+        <div><label>1. Por que o resultado está assim?</label><textarea data-k="eixos.${e.id}.causas.0"></textarea></div>
+        <div><label>2. Por que isso acontece?</label><textarea data-k="eixos.${e.id}.causas.1"></textarea></div>
+        <div><label>3. Por que (causa-raiz)?</label><textarea data-k="eixos.${e.id}.causas.2"></textarea></div>
+        <div><label>Impacto se não for tratado</label><textarea data-k="eixos.${e.id}.causas.3"></textarea></div>
+      </div>
+
+      <h3>D. Plano de ação (5W2H simplificado)</h3>
+      <table class="grid-table">
+        <thead><tr>
+          <th style="width:30px">#</th><th>O QUÊ</th><th>POR QUÊ</th><th>COMO</th>
+          <th style="width:140px">QUEM</th><th style="width:130px">PRAZO</th><th style="width:110px">STATUS</th><th style="width:30px"></th>
+        </tr></thead>
+        <tbody id="plan-${e.id}"></tbody>
+      </table>
+      <button class="btn-sm add-row" data-add-plan="${e.id}">+ adicionar ação</button>
+    `;
+    root.appendChild(el);
+
+    // Checklist rows
+    const cl = qs("#cl-"+e.id);
+    e.checklist.forEach((item,i)=>{
+      const row = document.createElement("div"); row.className="cl-row";
+      const st = E.checklist[i].status || "";
+      row.innerHTML = `
+        <div class="num">${i+1}</div>
+        <div class="item">${item}</div>
+        <div class="pills" data-eixo="${e.id}" data-idx="${i}">
+          <button class="pill ok ${st==="ok"?"active":""}" data-s="ok" title="OK — dentro do esperado">OK</button>
+          <button class="pill at ${st==="at"?"active":""}" data-s="at" title="Atenção — requer ajuste">Atenção</button>
+          <button class="pill cr ${st==="cr"?"active":""}" data-s="cr" title="Crítico — ação imediata">Crítico</button>
+        </div>
+        <textarea placeholder="Evidência / observação" data-k="eixos.${e.id}.checklist.${i}.obs">${E.checklist[i].obs||""}</textarea>
+      `;
+      cl.appendChild(row);
+    });
+    // Pills click
+    cl.addEventListener("click", ev=>{
+      const p = ev.target.closest(".pill"); if(!p) return;
+      const wrap=p.parentElement; const idx=+wrap.dataset.idx; const eid=wrap.dataset.eixo;
+      const cur = state.eixos[eid].checklist[idx].status;
+      const next = (cur===p.dataset.s) ? "" : p.dataset.s;
+      state.eixos[eid].checklist[idx].status = next;
+      [...wrap.children].forEach(b=>b.classList.remove("active"));
+      if(next) p.classList.add("active");
+      updateScore(eid); scheduleAutosave();
+    });
+
+    // Indicadores
+    const tbody = qs("#ind-"+e.id);
+    e.indicadores.forEach((ind,i)=>{
+      const row=document.createElement("tr");
+      const val=E.indicadores[i];
+      row.innerHTML = `
+        <td><b>${ind.nome}</b>${ind.unidade?` <span class="muted">(${ind.unidade})</span>`:""}</td>
+        <td><input type="text" data-k="eixos.${e.id}.indicadores.${i}.meta" value="${val.meta||""}"></td>
+        <td><input type="text" data-k="eixos.${e.id}.indicadores.${i}.realizado" value="${val.realizado||""}"></td>
+        <td class="tcenter gap-cell" data-gap-for="${e.id}-${i}">—</td>
+        <td><input type="text" data-k="eixos.${e.id}.indicadores.${i}.obs" value="${val.obs||""}"></td>
+      `;
+      tbody.appendChild(row);
+    });
+
+    // Plano
+    renderPlano(e.id);
+
+    // Add plan button
+    qs(`[data-add-plan="${e.id}"]`).addEventListener("click", ()=>{
+      state.eixos[e.id].plano.push(newPlanRow()); renderPlano(e.id); scheduleAutosave();
+    });
+
+    updateScore(e.id);
+    updateGaps(e.id);
+  });
+}
+
+function renderPlano(eid){
+  const tbody = qs("#plan-"+eid); tbody.innerHTML="";
+  state.eixos[eid].plano.forEach((p,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td class="tcenter"><b>${i+1}</b></td>
+      <td><textarea data-k="eixos.${eid}.plano.${i}.oque">${p.oque||""}</textarea></td>
+      <td><textarea data-k="eixos.${eid}.plano.${i}.porque">${p.porque||""}</textarea></td>
+      <td><textarea data-k="eixos.${eid}.plano.${i}.como">${p.como||""}</textarea></td>
+      <td><input type="text" data-k="eixos.${eid}.plano.${i}.quem" value="${p.quem||""}"></td>
+      <td><input type="date" data-k="eixos.${eid}.plano.${i}.prazo" value="${p.prazo||""}"></td>
+      <td>
+        <select data-k="eixos.${eid}.plano.${i}.status">
+          ${["","A fazer","Em andamento","Concluído","Atrasado"].map(s=>`<option value="${s}" ${p.status===s?"selected":""}>${s||"—"}</option>`).join("")}
+        </select>
+      </td>
+      <td><button class="btn-sm btn-del" data-del-plan="${eid}:${i}">×</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll("[data-del-plan]").forEach(b=>b.addEventListener("click",()=>{
+    const [eid,i]=b.dataset.delPlan.split(":"); state.eixos[eid].plano.splice(+i,1); renderPlano(eid); scheduleAutosave();
+  }));
+}
+
+function updateScore(eid){
+  const cl = state.eixos[eid].checklist;
+  const tot = cl.length;
+  const cnt = {ok:0,at:0,cr:0,nf:0};
+  cl.forEach(c=>cnt[c.status||"nf"]++);
+  const el = qs("#score-"+eid);
+  if(el){
+    el.innerHTML = `
+      <span class="tag ok">OK ${cnt.ok}</span>
+      <span class="tag at">Atenção ${cnt.at}</span>
+      <span class="tag cr">Crítico ${cnt.cr}</span>
+      <span class="tag nf">Sem avaliação ${cnt.nf}</span>
+      <div class="pbar" style="width:240px">
+        <div class="ok-s" style="width:${(cnt.ok/tot)*100}%"></div>
+        <div class="at-s" style="width:${(cnt.at/tot)*100}%"></div>
+        <div class="cr-s" style="width:${(cnt.cr/tot)*100}%"></div>
+        <div class="nf-s" style="width:${(cnt.nf/tot)*100}%"></div>
+      </div>`;
+  }
+}
+
+function updateGaps(eid){
+  const eixo = EIXOS.find(e=>e.id===eid);
+  eixo.indicadores.forEach((ind,i)=>{
+    const val = state.eixos[eid].indicadores[i];
+    const c = document.querySelector(`[data-gap-for="${eid}-${i}"]`);
+    if(!c) return;
+    const m=parseFloat(String(val.meta).replace(",","."));
+    const r=parseFloat(String(val.realizado).replace(",","."));
+    if(isNaN(m)||isNaN(r)){ c.textContent="—"; c.className="tcenter gap-cell gap-neutral"; return; }
+    const diff = r-m;
+    const pct = m ? (diff/m*100) : 0;
+    const arrow = diff>0?"▲":(diff<0?"▼":"▬");
+    const cls = diff>0?"gap-good":(diff<0?"gap-bad":"gap-neutral");
+    c.className="tcenter gap-cell "+cls;
+    c.innerHTML = `${arrow} ${diff.toFixed(2).replace(".",",")} (${pct.toFixed(1).replace(".",",")}%)`;
+  });
+}
+
+/* ============================================================
+   COMPROMISSOS consolidados
+   ============================================================ */
+function renderCompromissos(){
+  const tbody = qs("#tblCompromissos tbody"); tbody.innerHTML="";
+  state.compromissos.forEach((c,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML = `
+      <td class="tcenter"><b>${i+1}</b></td>
+      <td><input type="text" data-k="compromissos.${i}.acao" value="${c.acao||""}"></td>
+      <td><select data-k="compromissos.${i}.eixo">
+        <option value="">—</option>
+        ${EIXOS.map(e=>`<option value="${e.id}" ${c.eixo===e.id?"selected":""}>${EIXO_LABEL[e.id]}</option>`).join("")}
+      </select></td>
+      <td><input type="text" data-k="compromissos.${i}.quem" value="${c.quem||""}"></td>
+      <td><input type="date" data-k="compromissos.${i}.prazo" value="${c.prazo||""}"></td>
+      <td><select data-k="compromissos.${i}.status">
+        ${["","A fazer","Em andamento","Concluído","Atrasado"].map(s=>`<option value="${s}" ${c.status===s?"selected":""}>${s||"—"}</option>`).join("")}
+      </select></td>
+      <td><button class="btn-sm btn-del" data-del-com="${i}">×</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll("[data-del-com]").forEach(b=>b.addEventListener("click",()=>{
+    state.compromissos.splice(+b.dataset.delCom,1); renderCompromissos(); scheduleAutosave();
+  }));
+}
+qs("#addCompromisso").addEventListener("click",()=>{
+  state.compromissos.push({acao:"",eixo:"",quem:"",prazo:"",status:""});
+  renderCompromissos(); scheduleAutosave();
+});
+
+/* ============================================================
+   BINDS (campos com data-k)
+   ============================================================ */
+function applyStateToFields(){
+  qsa("[data-k]").forEach(el=>{
+    const v = getDeep(state, el.dataset.k);
+    if(v===undefined||v===null) return;
+    if(el.type==="checkbox") el.checked=!!v; else el.value = v;
+  });
+  // sincronizar seletor de unidade cadastrada com a unidade atual
+  syncSelUnidadeCadastrada();
+  // update scores & gaps
+  EIXOS.forEach(e=>{ updateScore(e.id); updateGaps(e.id); });
+}
+
+function syncSelUnidadeCadastrada(){
+  const sel = document.getElementById("selUnidadeCadastrada");
+  if(!sel) return;
+  const match = UNIDADES.findIndex(u=>u.nome===state.id.unidade);
+  sel.value = match>=0 ? String(match) : "";
+}
+
+function popularSelUnidadeCadastrada(){
+  const sel = document.getElementById("selUnidadeCadastrada");
+  if(!sel) return;
+  // limpa tudo menos o placeholder
+  sel.querySelectorAll("option:not([value=''])").forEach(o=>o.remove());
+  UNIDADES.forEach((u,i)=>{
+    const o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = u.nome;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", ev=>{
+    const idx = ev.target.value;
+    if(idx==="") return;
+    const u = UNIDADES[+idx];
+    state.id.unidade = u.nome;
+    state.id.codigo  = u.cnpj;
+    state.id.diretor = u.diretor;
+    // refletir nos inputs
+    const mapa = {"id.unidade":u.nome, "id.codigo":u.cnpj, "id.diretor":u.diretor};
+    Object.entries(mapa).forEach(([k,v])=>{
+      const el = document.querySelector(`[data-k="${k}"]`);
+      if(el){ el.value = v; }
+    });
+    scheduleAutosave();
+    hint(`Unidade "${u.nome}" pré-preenchida.`);
+  });
+}
+
+document.addEventListener("input", ev=>{
+  const el = ev.target.closest("[data-k]"); if(!el) return;
+  const key = el.dataset.k;
+  setDeep(state, key, el.value);
+  // if changed indicador, update gap
+  const m = key.match(/^eixos\.(\w+)\.indicadores/);
+  if(m){ updateGaps(m[1]); }
+  scheduleAutosave();
+});
+
+/* ============================================================
+   AUTOSAVE da avaliação atual (rascunho)
+   ============================================================ */
+let _saveT;
+function scheduleAutosave(){
+  clearTimeout(_saveT);
+  _saveT = setTimeout(()=>{
+    localStorage.setItem(CURRENT_KEY, JSON.stringify(state));
+  },400);
+}
+
+/* ============================================================
+   SALVAR como avaliação no histórico
+   ============================================================ */
+function salvarAvaliacao(){
+  if(!state.id.unidade || !state.id.periodo){
+    hint("Preencha Unidade e Período antes de salvar.","bad"); return;
+  }
+  const all = loadAll();
+  // upsert por unidade+periodo
+  const idx = all.findIndex(a=>a.id.unidade===state.id.unidade && a.id.periodo===state.id.periodo);
+  const record = JSON.parse(JSON.stringify(state));
+  record._id = record._id || uid();
+  record._updatedAt = new Date().toISOString();
+  if(idx>=0){ record._id = all[idx]._id; record._createdAt = all[idx]._createdAt || record._updatedAt; all[idx] = record; }
+  else { record._createdAt = record._updatedAt; all.push(record); }
+  localStorage.setItem(STORE_KEY, JSON.stringify(all));
+  hint(idx>=0 ? "Avaliação atualizada no histórico." : "Avaliação salva no histórico.");
+  state._id = record._id;
+  refreshHistorico();
+}
+
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)||"[]"); }catch(e){return []} }
+
+function novaAvaliacao(){
+  if(!confirm("Começar uma nova avaliação em branco? (o rascunho atual será limpo; histórico salvo permanece)")) return;
+  Object.assign(state, {
+    id:{unidade:"",codigo:"",periodo:"",dataReuniao:"",diretor:"",coord:"",tipo:"",proxima:"",participantes:""},
+    eixos:{}, sum:{pos:["","",""], neg:["","",""]},
+    compromissos:[], prox:{pauta:"",docs:""}
+  });
+  initEixosVazio();
+  applyStateToFields(); renderCompromissos();
+  localStorage.removeItem(CURRENT_KEY);
+  hint("Nova avaliação em branco.");
+}
+
+function exportarJSON(){
+  const name = `diag360_${(state.id.unidade||"unidade").replace(/\s+/g,"_")}_${state.id.periodo||"sem-periodo"}.json`;
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:"application/json"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  hint("JSON exportado: "+name);
+}
+
+/* ============================================================
+   Envio para Google Sheets (via Apps Script Web App)
+   ============================================================ */
+function getSheetsUrl(){
+  return (SHEETS_URL && SHEETS_URL.trim()) || (localStorage.getItem("diag360_sheets_url")||"").trim();
+}
+
+async function enviarParaPlanilha(){
+  if(!state.id.unidade || !state.id.periodo){
+    hint("Preencha Unidade e Período antes de enviar.","bad"); return;
+  }
+  let url = getSheetsUrl();
+  if(!url){
+    const v = prompt("Cole a URL do Web App (Google Apps Script) do Grupo:\n(isso só precisa ser feito 1 vez por dispositivo)");
+    if(!v) return;
+    localStorage.setItem("diag360_sheets_url", v.trim());
+    url = v.trim();
+  }
+  const btn = document.getElementById("btnEnviarPlanilha");
+  const txtAntes = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "Enviando..."; }
+  try{
+    const rec = Object.assign({}, state, {
+      _id: state._id || ("av_"+Date.now()),
+      _enviadoEm: new Date().toISOString(),
+      _origem: location.host || "local"
+    });
+    // text/plain evita preflight CORS com Apps Script
+    const res = await fetch(url, {
+      method:"POST",
+      mode:"cors",
+      redirect:"follow",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify(rec)
+    });
+    const txt = await res.text();
+    let j=null; try{ j=JSON.parse(txt); }catch(e){}
+    if(j && j.ok){
+      hint("Avaliação enviada para a planilha do Grupo.","ok");
+    } else if (j && j.ok===false){
+      hint("A planilha recusou: "+(j.error||"erro desconhecido"),"bad");
+    } else {
+      hint("Enviado. Confirme na planilha.","ok");
+    }
+  }catch(err){
+    hint("Erro ao enviar: "+err.message,"bad");
+    console.error(err);
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = txtAntes; }
+  }
+}
+
+function importarJSON(file){
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const data = JSON.parse(r.result);
+      // aceita tanto avaliação única quanto array (tratado como múltiplas)
+      if(Array.isArray(data)){
+        const all = loadAll();
+        data.forEach(d=>{
+          if(d && d.id){
+            const i = all.findIndex(a=>a.id.unidade===d.id.unidade && a.id.periodo===d.id.periodo);
+            if(i>=0) all[i]=d; else all.push(d);
+          }
+        });
+        localStorage.setItem(STORE_KEY, JSON.stringify(all));
+        hint(`Importadas ${data.length} avaliações para o histórico.`); refreshHistorico();
+      } else if (data && data.id) {
+        Object.assign(state, data);
+        applyStateToFields(); renderCompromissos();
+        scheduleAutosave(); hint("Avaliação carregada no formulário.");
+      } else {
+        hint("Arquivo JSON inválido.","bad");
+      }
+    }catch(e){ hint("Erro lendo JSON: "+e.message,"bad"); }
+  };
+  r.readAsText(file);
+}
+
+/* ============================================================
+   HISTÓRICO
+   ============================================================ */
+function refreshHistorico(){
+  const all = loadAll();
+  const sel = qs("#filtroUnidadeHist"); const cur = sel.value;
+  const unidades = [...new Set(all.map(a=>a.id.unidade).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">Todas</option>` + unidades.map(u=>`<option ${u===cur?"selected":""}>${u}</option>`).join("");
+
+  const uFilter = sel.value;
+  const pi = qs("#filtroPerIni").value;
+  const pf = qs("#filtroPerFim").value;
+  let filtered = all.filter(a=>{
+    if(uFilter && a.id.unidade!==uFilter) return false;
+    if(pi && a.id.periodo < pi) return false;
+    if(pf && a.id.periodo > pf) return false;
+    return true;
+  }).sort((a,b)=>(b.id.periodo||"").localeCompare(a.id.periodo||""));
+
+  // Evolução (se unidade selecionada)
+  const evoDiv = qs("#histEvolucao"); evoDiv.innerHTML = "";
+  if(uFilter && filtered.length>=1){
+    const sorted = [...filtered].sort((a,b)=>(a.id.periodo||"").localeCompare(b.id.periodo||""));
+    evoDiv.innerHTML = renderEvolucao(sorted);
+  }
+
+  // Lista
+  const lista = qs("#histLista"); lista.innerHTML = "";
+  if(filtered.length===0){
+    lista.innerHTML = `<div class="muted">Nenhuma avaliação salva ainda. Preencha e clique em <b>Salvar</b> no topo.</div>`;
+    return;
+  }
+  filtered.forEach(a=>{
+    const agg = aggregate(a);
+    const card = document.createElement("div"); card.className="hist-card";
+    card.innerHTML = `
+      <h4>${a.id.unidade||"—"}</h4>
+      <div class="meta">${fmtPeriodo(a.id.periodo)} • ${a.id.diretor||"—"}</div>
+      <div class="mt-8">
+        <span class="tag ok">OK ${agg.ok}</span>
+        <span class="tag at">Aten. ${agg.at}</span>
+        <span class="tag cr">Crít. ${agg.cr}</span>
+      </div>
+      <div class="pbar mt-8">
+        <div class="ok-s" style="width:${agg.pOk}%"></div>
+        <div class="at-s" style="width:${agg.pAt}%"></div>
+        <div class="cr-s" style="width:${agg.pCr}%"></div>
+        <div class="nf-s" style="width:${agg.pNf}%"></div>
+      </div>
+      <div class="mt-8" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-sm" data-open="${a._id}">Carregar</button>
+        <button class="btn-sm" data-export="${a._id}">Exportar</button>
+        <button class="btn-sm btn-del" data-del="${a._id}">Excluir</button>
+      </div>`;
+    lista.appendChild(card);
+  });
+  lista.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{
+    const rec = loadAll().find(x=>x._id===b.dataset.open);
+    if(rec){ Object.assign(state, rec); applyStateToFields(); renderCompromissos(); goTab("avaliacao"); hint("Avaliação carregada."); }
+  }));
+  lista.querySelectorAll("[data-export]").forEach(b=>b.addEventListener("click",()=>{
+    const rec = loadAll().find(x=>x._id===b.dataset.export);
+    if(rec){
+      const name = `diag360_${(rec.id.unidade||"unidade").replace(/\s+/g,"_")}_${rec.id.periodo||"sem-periodo"}.json`;
+      const blob=new Blob([JSON.stringify(rec,null,2)],{type:"application/json"}); const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download=name; a.click();
+    }
+  }));
+  lista.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    if(!confirm("Excluir esta avaliação do histórico?")) return;
+    const all = loadAll().filter(x=>x._id!==b.dataset.del);
+    localStorage.setItem(STORE_KEY, JSON.stringify(all)); refreshHistorico();
+  }));
+}
+
+function aggregate(a){
+  let ok=0,at=0,cr=0,nf=0,total=0;
+  EIXOS.forEach(e=>{
+    const E = a.eixos?.[e.id]; if(!E) return;
+    E.checklist.forEach(c=>{ total++; if(c.status==="ok") ok++; else if(c.status==="at") at++; else if(c.status==="cr") cr++; else nf++; });
+  });
+  const p = v => total ? (v/total*100).toFixed(0) : 0;
+  return {ok,at,cr,nf,total,pOk:p(ok),pAt:p(at),pCr:p(cr),pNf:p(nf)};
+}
+function aggregateEixo(a, eid){
+  const E = a.eixos?.[eid]; let ok=0,at=0,cr=0,nf=0,total=0;
+  if(E){ E.checklist.forEach(c=>{ total++; if(c.status==="ok") ok++; else if(c.status==="at") at++; else if(c.status==="cr") cr++; else nf++; }); }
+  const score = total ? ((ok*100 + at*50)/total).toFixed(0) : 0;
+  return {ok,at,cr,nf,total,score};
+}
+
+function renderEvolucao(sorted){
+  // mini gráfico de barras empilhadas por período + % OK
+  const cols = sorted.map(a=>{
+    const ag = aggregate(a);
+    return {periodo:a.id.periodo, label:fmtPeriodo(a.id.periodo), ok:ag.pOk, at:ag.pAt, cr:ag.pCr, nf:ag.pNf};
+  });
+  const maxH = 160;
+  const bars = cols.map(c=>`
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:70px">
+      <div style="font-size:11px;color:var(--muted)">${c.ok}% OK</div>
+      <div style="display:flex;flex-direction:column-reverse;height:${maxH}px;width:28px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:#fff">
+        <div style="height:${c.ok}%;background:var(--ok)" title="OK ${c.ok}%"></div>
+        <div style="height:${c.at}%;background:var(--warn)" title="Atenção ${c.at}%"></div>
+        <div style="height:${c.cr}%;background:var(--bad)" title="Crítico ${c.cr}%"></div>
+        <div style="height:${c.nf}%;background:#CBD5E1" title="Sem avaliação ${c.nf}%"></div>
+      </div>
+      <div style="font-size:11px;font-weight:700">${c.label}</div>
+    </div>`).join("");
+
+  // tabela de indicadores por eixo
+  const cab = `<th>Eixo</th>` + cols.map(c=>`<th>${c.label}</th>`).join("");
+  const linhas = EIXOS.map(e=>{
+    const celulas = sorted.map(a=>{
+      const ag = aggregateEixo(a,e.id);
+      return `<td><div class="cmp-cell"><span class="tag ok">${ag.ok}</span><span class="tag at">${ag.at}</span><span class="tag cr">${ag.cr}</span></div>
+              <div class="muted" style="font-size:11px">score ${ag.score}</div></td>`;
+    }).join("");
+    return `<tr><td><b>${EIXO_LABEL[e.id]}</b></td>${celulas}</tr>`;
+  }).join("");
+
+  return `
+    <h3>Evolução — ${sorted[0].id.unidade}</h3>
+    <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff">
+      ${bars}
+      <div style="font-size:12px;color:var(--muted);margin-left:auto;line-height:1.8">
+        <div><span class="tag ok">&nbsp;</span> OK</div>
+        <div><span class="tag at">&nbsp;</span> Atenção</div>
+        <div><span class="tag cr">&nbsp;</span> Crítico</div>
+        <div><span class="tag nf">&nbsp;</span> Sem avaliação</div>
+      </div>
+    </div>
+    <table class="cmp-table mt-16"><thead><tr>${cab}</tr></thead><tbody>${linhas}</tbody></table>`;
+}
+
+qs("#filtroUnidadeHist").addEventListener("change",refreshHistorico);
+qs("#filtroPerIni").addEventListener("change",refreshHistorico);
+qs("#filtroPerFim").addEventListener("change",refreshHistorico);
+
+/* ============================================================
+   COMPARAR UNIDADES
+   ============================================================ */
+function refreshComparativo(){
+  const per = qs("#cmpPeriodo").value;
+  const eixoFoco = qs("#cmpEixo").value;
+  const saida = qs("#cmpSaida");
+  if(!per){ saida.innerHTML = `<div class="muted">Escolha um período (mês) para comparar as unidades.</div>`; return; }
+  const all = loadAll().filter(a=>a.id.periodo===per);
+  if(all.length===0){ saida.innerHTML = `<div class="muted">Nenhuma avaliação para <b>${fmtPeriodo(per)}</b>.</div>`; return; }
+
+  const linhas = all.map(a=>{
+    if(eixoFoco==="all"){
+      const ag = aggregate(a);
+      const score = a._agScore = Math.round((ag.ok*100+ag.at*50)/(ag.total||1));
+      return {a, ag, score};
+    } else {
+      const ag = aggregateEixo(a, eixoFoco);
+      return {a, ag, score:+ag.score};
+    }
+  }).sort((x,y)=>y.score-x.score);
+
+  const head = `<tr><th>#</th><th>Unidade</th><th>Score</th><th>OK</th><th>Atenção</th><th>Crítico</th><th>Sem aval.</th></tr>`;
+  const body = linhas.map((L,i)=>`
+    <tr>
+      <td class="tcenter"><b>${i+1}</b></td>
+      <td>${L.a.id.unidade}</td>
+      <td><b>${L.score}</b></td>
+      <td><span class="tag ok">${L.ag.ok}</span></td>
+      <td><span class="tag at">${L.ag.at}</span></td>
+      <td><span class="tag cr">${L.ag.cr}</span></td>
+      <td><span class="tag nf">${L.ag.nf||0}</span></td>
+    </tr>`).join("");
+
+  saida.innerHTML = `
+    <div class="muted">Período: <b>${fmtPeriodo(per)}</b> • Eixo: <b>${eixoFoco==="all"?"Todos":EIXO_LABEL[eixoFoco]}</b> • ${all.length} unidade(s)</div>
+    <table class="cmp-table mt-8"><thead>${head}</thead><tbody>${body}</tbody></table>
+    <p class="muted mt-8">Score = (OK×100 + Atenção×50) / total de itens. Maior é melhor.</p>
+  `;
+}
+qs("#cmpPeriodo").addEventListener("change",refreshComparativo);
+qs("#cmpEixo").addEventListener("change",refreshComparativo);
+
+/* ============================================================
+   RELATÓRIO (pré-visualização + print)
+   ============================================================ */
+function renderRelatorio(){
+  const root = qs("#relatorio");
+  const ag = aggregate(state);
+  const capaHtml = `
+    <div style="border-bottom:3px solid var(--primary);padding-bottom:12px;margin-bottom:16px">
+      <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Diagnóstico 360º — Acompanhamento do Diretor</div>
+      <h1 style="margin:4px 0 0;color:var(--primary)">${state.id.unidade||"Unidade"} — ${fmtPeriodo(state.id.periodo)||""}</h1>
+      <div class="muted">${state.id.diretor?`Diretor(a): <b>${state.id.diretor}</b> • `:""}${state.id.dataReuniao?`Reunião em ${state.id.dataReuniao} • `:""}${state.id.participantes||""}</div>
+    </div>`;
+
+  const resumoHtml = `
+    <h2 style="color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px">Visão geral</h2>
+    <div class="grid grid-4">
+      <div class="banner positivo">OK: <b>${ag.ok}</b></div>
+      <div class="banner" style="background:var(--at-bg);color:var(--at)">Atenção: <b>${ag.at}</b></div>
+      <div class="banner critico">Crítico: <b>${ag.cr}</b></div>
+      <div class="banner" style="background:#EEF2F9;color:var(--primary)">Sem avaliação: <b>${ag.nf}</b></div>
+    </div>
+    <div class="pbar mt-16" style="height:14px">
+      <div class="ok-s" style="width:${ag.pOk}%"></div>
+      <div class="at-s" style="width:${ag.pAt}%"></div>
+      <div class="cr-s" style="width:${ag.pCr}%"></div>
+      <div class="nf-s" style="width:${ag.pNf}%"></div>
+    </div>
+
+    <div class="grid grid-2 mt-16">
+      <div>
+        <h3 style="color:var(--ok)">Destaques positivos</h3>
+        <ol>${state.sum.pos.filter(Boolean).map(s=>`<li>${s}</li>`).join("")||"<li class='muted'>—</li>"}</ol>
+      </div>
+      <div>
+        <h3 style="color:var(--cr)">Pontos críticos</h3>
+        <ol>${state.sum.neg.filter(Boolean).map(s=>`<li>${s}</li>`).join("")||"<li class='muted'>—</li>"}</ol>
+      </div>
+    </div>`;
+
+  const eixosHtml = EIXOS.map(e=>{
+    const E = state.eixos[e.id];
+    const ag = aggregateEixo(state, e.id);
+    const ats = E.checklist.map((c,i)=>({c,i})).filter(x=>x.c.status==="at"||x.c.status==="cr");
+    const atsHtml = ats.length
+      ? `<table class="cmp-table"><thead><tr><th>Item</th><th>Status</th><th>Evidência</th></tr></thead>
+         <tbody>${ats.map(x=>`<tr><td style="text-align:left">${e.checklist[x.i]}</td><td><span class="tag ${x.c.status}">${x.c.status==="at"?"Atenção":"Crítico"}</span></td><td style="text-align:left">${x.c.obs||"—"}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="muted">Sem pontos em Atenção/Crítico.</div>`;
+
+    const indRows = e.indicadores.map((ind,i)=>{
+      const v = E.indicadores[i];
+      return `<tr><td style="text-align:left">${ind.nome}${ind.unidade?` (${ind.unidade})`:""}</td><td>${v.meta||"—"}</td><td>${v.realizado||"—"}</td><td style="text-align:left">${v.obs||""}</td></tr>`;
+    }).join("");
+
+    const planoRows = E.plano.filter(p=>p.oque||p.quem||p.prazo).map((p,i)=>
+      `<tr><td>${i+1}</td><td style="text-align:left">${p.oque||""}</td><td style="text-align:left">${p.quem||""}</td><td>${p.prazo||""}</td><td>${p.status||""}</td></tr>`).join("");
+
+    return `
+      <h2 style="color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px;margin-top:24px">${e.titulo}</h2>
+      <div class="muted">${e.objetivo}</div>
+      <div class="mt-8">
+        <span class="tag ok">OK ${ag.ok}</span>
+        <span class="tag at">Atenção ${ag.at}</span>
+        <span class="tag cr">Crítico ${ag.cr}</span>
+        <span class="tag nf">Sem aval. ${ag.nf}</span>
+        <span style="margin-left:8px">Score: <b>${ag.score}</b></span>
+      </div>
+
+      <h3>Pontos em atenção / crítico</h3>
+      ${atsHtml}
+
+      <h3>Indicadores</h3>
+      <table class="cmp-table"><thead><tr><th>Indicador</th><th>Meta</th><th>Realizado</th><th>Observação</th></tr></thead><tbody>${indRows}</tbody></table>
+
+      <h3>Causa-raiz</h3>
+      <ul>
+        ${E.causas[0]?`<li><b>Por que 1:</b> ${E.causas[0]}</li>`:""}
+        ${E.causas[1]?`<li><b>Por que 2:</b> ${E.causas[1]}</li>`:""}
+        ${E.causas[2]?`<li><b>Causa-raiz:</b> ${E.causas[2]}</li>`:""}
+        ${E.causas[3]?`<li><b>Impacto se não tratado:</b> ${E.causas[3]}</li>`:""}
+      </ul>
+
+      <h3>Plano de ação</h3>
+      ${planoRows
+        ? `<table class="cmp-table"><thead><tr><th>#</th><th>Ação</th><th>Responsável</th><th>Prazo</th><th>Status</th></tr></thead><tbody>${planoRows}</tbody></table>`
+        : `<div class="muted">Sem ações cadastradas.</div>`}
+    `;
+  }).join("");
+
+  const compHtml = state.compromissos.length ? `
+    <h2 style="color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px;margin-top:24px">Compromissos consolidados</h2>
+    <table class="cmp-table"><thead><tr><th>#</th><th>Ação</th><th>Eixo</th><th>Responsável</th><th>Prazo</th><th>Status</th></tr></thead>
+    <tbody>${state.compromissos.map((c,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${c.acao||""}</td><td>${EIXO_LABEL[c.eixo]||""}</td><td>${c.quem||""}</td><td>${c.prazo||""}</td><td>${c.status||""}</td></tr>`).join("")}</tbody></table>` : "";
+
+  const proxHtml = (state.id.proxima || state.prox.pauta || state.prox.docs) ? `
+    <h2 style="color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px;margin-top:24px">Próxima reunião</h2>
+    <p><b>Data:</b> ${state.id.proxima||"—"}</p>
+    <p><b>Pauta proposta:</b> ${state.prox.pauta||"—"}</p>
+    <p><b>Documentos / dados a trazer:</b> ${state.prox.docs||"—"}</p>` : "";
+
+  const sig = `
+    <h2 style="color:var(--primary);border-bottom:2px solid var(--primary);padding-bottom:6px;margin-top:24px">Assinaturas</h2>
+    <div class="grid grid-2 mt-24" style="gap:40px">
+      <div style="border-top:1px solid #000;padding-top:6px;text-align:center"><b>Diretor(a) da Unidade</b><br><span class="muted">${state.id.diretor||""}</span></div>
+      <div style="border-top:1px solid #000;padding-top:6px;text-align:center"><b>Gestor(a) Regional / Supervisor(a)</b></div>
+    </div>`;
+
+  root.innerHTML = capaHtml + resumoHtml + eixosHtml + compHtml + proxHtml + sig;
+}
+
+/* ============================================================
+   TABS
+   ============================================================ */
+function goTab(id){
+  qsa(".tab").forEach(t=>t.classList.toggle("active", t.dataset.pane===id));
+  qsa(".pane").forEach(p=>p.classList.toggle("active", p.id==="pane-"+id));
+  if(id==="historico") refreshHistorico();
+  if(id==="comparar"){
+    // default período: o da avaliação atual
+    if(!qs("#cmpPeriodo").value && state.id.periodo) qs("#cmpPeriodo").value = state.id.periodo;
+    refreshComparativo();
+  }
+  if(id==="relatorio") renderRelatorio();
+}
+qsa(".tab").forEach(t=>t.addEventListener("click",()=>goTab(t.dataset.pane)));
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+qs("#btnNova").addEventListener("click",novaAvaliacao);
+qs("#btnSalvar").addEventListener("click",salvarAvaliacao);
+qs("#btnExportar").addEventListener("click",exportarJSON);
+qs("#btnEnviarPlanilha").addEventListener("click",enviarParaPlanilha);
+qs("#btnImportar").addEventListener("click",()=>qs("#fileImportar").click());
+qs("#fileImportar").addEventListener("change",(ev)=>{ const f=ev.target.files[0]; if(f) importarJSON(f); ev.target.value=""; });
+qs("#btnImprimir").addEventListener("click",()=>{ goTab("relatorio"); setTimeout(()=>window.print(),120); });
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(function init(){
+  // restore rascunho
+  try{
+    const cur = localStorage.getItem(CURRENT_KEY);
+    if(cur){ Object.assign(state, JSON.parse(cur)); }
+  }catch(e){}
+  if(!state.eixos || Object.keys(state.eixos).length===0) initEixosVazio();
+  // preencher defaults
+  if(!state.sum) state.sum = {pos:["","",""], neg:["","",""]};
+  if(!state.compromissos) state.compromissos = [];
+  if(!state.prox) state.prox = {pauta:"",docs:""};
+
+  renderEixos();
+  renderCompromissos();
+  popularSelUnidadeCadastrada();
+  applyStateToFields();
+  refreshHistorico();
+})();
+</script>
+</body>
+</html>
