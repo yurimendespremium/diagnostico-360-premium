@@ -206,7 +206,7 @@
       <div class="grid grid-4">
         <div><label>Unidade / Escola*</label><input type="text" data-k="id.unidade" placeholder="Ex.: Colégio Premium"></div>
         <div><label>Código / CNPJ</label><input type="text" data-k="id.codigo"></div>
-        <div><label>Período avaliado*</label><input type="month" data-k="id.periodo"></div>
+        <div><label>Período avaliado*</label><select id="selPeriodo" data-k="id.periodo"><option value="">— selecione o mês —</option></select></div>
         <div><label>Data da reunião</label><input type="date" data-k="id.dataReuniao"></div>
         <div><label>Diretor(a)</label><input type="text" data-k="id.diretor"></div>
         <div><label>Coord. Pedagógico(a)</label><input type="text" data-k="id.coord"></div>
@@ -269,8 +269,8 @@
       <h2>Histórico da unidade</h2>
       <div class="grid grid-3">
         <div><label>Filtrar por unidade</label><select id="filtroUnidadeHist"><option value="">Todas</option></select></div>
-        <div><label>De (período)</label><input type="month" id="filtroPerIni"></div>
-        <div><label>Até (período)</label><input type="month" id="filtroPerFim"></div>
+        <div><label>De (período)</label><select id="filtroPerIni"><option value="">— qualquer —</option></select></div>
+        <div><label>Até (período)</label><select id="filtroPerFim"><option value="">— qualquer —</option></select></div>
       </div>
       <div class="mt-16" id="histEvolucao"></div>
       <h3 class="mt-24">Avaliações salvas</h3>
@@ -283,7 +283,7 @@
     <div class="card">
       <h2>Comparar unidades</h2>
       <div class="grid grid-2">
-        <div><label>Período (mês) para comparação</label><input type="month" id="cmpPeriodo"></div>
+        <div><label>Período (mês) para comparação</label><select id="cmpPeriodo"><option value="">— selecione —</option></select></div>
         <div><label>Eixo foco</label>
           <select id="cmpEixo">
             <option value="all">Todos os eixos</option>
@@ -718,6 +718,33 @@ function syncSelUnidadeCadastrada(){
   if(!sel) return;
   const match = UNIDADES.findIndex(u=>u.nome===state.id.unidade);
   sel.value = match>=0 ? String(match) : "";
+}
+
+function popularSelPeriodo(){
+  const hoje = new Date();
+  const anoAtual = hoje.getFullYear();
+  const anos = [anoAtual-1, anoAtual, anoAtual+1];
+  const nomes = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+  const ids = ["selPeriodo","cmpPeriodo","filtroPerIni","filtroPerFim"];
+  ids.forEach(id=>{
+    const sel = document.getElementById(id);
+    if(!sel) return;
+    // limpa opções (mantém placeholder vazio) e optgroups antigos
+    sel.querySelectorAll("option:not([value=''])").forEach(o=>o.remove());
+    sel.querySelectorAll("optgroup").forEach(o=>o.remove());
+    anos.forEach(ano=>{
+      const grp = document.createElement("optgroup");
+      grp.label = String(ano);
+      for(let m=1; m<=12; m++){
+        const mm = String(m).padStart(2,"0");
+        const o = document.createElement("option");
+        o.value = `${ano}-${mm}`;
+        o.textContent = `${nomes[m-1]}/${ano}`;
+        grp.appendChild(o);
+      }
+      sel.appendChild(grp);
+    });
+  });
 }
 
 function popularSelUnidadeCadastrada(){
@@ -1228,6 +1255,7 @@ qs("#btnImprimir").addEventListener("click",()=>{ goTab("relatorio"); setTimeout
 
   renderEixos();
   renderCompromissos();
+  popularSelPeriodo();
   popularSelUnidadeCadastrada();
   applyStateToFields();
   refreshHistorico();
